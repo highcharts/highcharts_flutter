@@ -16,7 +16,8 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show Factory, kDebugMode;
+import 'package:flutter/gestures.dart' show OneSequenceGestureRecognizer;
 import 'package:flutter/material.dart';
 
 import 'options/highcharts_options.dart';
@@ -118,6 +119,7 @@ class HighchartsChart extends StatelessWidget {
       'packages/highcharts_flutter/assets/highcharts/modules/accessibility.js',
     ],
     this.events = const {},
+    this.gestureRecognizers,
     this.keepAlive = true,
     this.scrollParentOnWheel = true,
     this.onError,
@@ -132,6 +134,7 @@ class HighchartsChart extends StatelessWidget {
 
     view = HighchartsView(
       debug: debug,
+      gestureRecognizers: gestureRecognizers,
       keepAlive: keepAlive,
       scrollParentOnWheel: scrollParentOnWheel,
       head: css == null ? null : HighchartsHelpers.styleTag(css),
@@ -190,6 +193,14 @@ class HighchartsChart extends StatelessWidget {
   final Map<String, void Function(Object?)> events;
 
   late final HighchartsExporting exporting;
+
+  /// Gestures that the chart should claim for itself, when it competes with
+  /// other gesture recognizers like a parent [Scrollable], [PageView], or
+  /// [GestureDetector]. Defaults to
+  /// [HighchartsView.defaultGestureRecognizers], which claims horizontal
+  /// drags on Android, so that the tooltip follows the finger. Set to an
+  /// empty set to let parent widgets win all contested gestures.
+  final Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers;
 
   final bool keepAlive;
 
