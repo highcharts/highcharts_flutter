@@ -1,3 +1,10 @@
+## Unreleased
+
+* Fixed tooltip not following the finger on Android, when the chart is placed
+  inside a scrollable or another gesture-detecting widget. (#75)
+* Added `gestureRecognizers` option to control which gestures the chart claims
+  from parent widgets.
+
 ## 1.3.0
 
 * Added `scrollParentOnWheel` option to forward mouse-wheel/trackpad scrolling

@@ -11,6 +11,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -27,6 +29,7 @@ class HighchartsView extends StatefulWidget {
     this.body,
     this.debug = false,
     this.foot,
+    this.gestureRecognizers,
     this.head,
     this.javaScriptModules = const [],
     this.keepAlive = true,
@@ -46,6 +49,47 @@ class HighchartsView extends StatefulWidget {
   final Map<String, List<HighchartsCallbackDart>> _events = {};
 
   final String? foot;
+
+  /// Gestures that the embedded WebView should claim for itself, when it
+  /// competes with other gesture recognizers like a parent [Scrollable],
+  /// [PageView], or [GestureDetector].
+  ///
+  /// Without a claim the WebView on Android receives the touch events of a
+  /// drag only after the finger got lifted, so that the tooltip can not follow
+  /// the finger (#75).
+  ///
+  /// Defaults to [defaultGestureRecognizers]. Set to an empty set to let
+  /// parent widgets win all contested gestures. The recognizers are applied
+  /// when the WebView gets created.
+  final Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers;
+
+  /// Default gesture recognizers of the embedded WebView.
+  ///
+  /// On Android the WebView claims horizontal drags, so that the tooltip and
+  /// crosshair follow the finger, while vertical drags remain available to
+  /// scroll a parent widget. Other platforms do not claim gestures by default.
+  static Set<Factory<OneSequenceGestureRecognizer>>
+      get defaultGestureRecognizers {
+    if (WebViewPlatform.instance is AndroidWebViewPlatform) {
+      return <Factory<OneSequenceGestureRecognizer>>{
+        Factory<HorizontalDragGestureRecognizer>(() {
+          final recognizer = HorizontalDragGestureRecognizer();
+          final views = WidgetsBinding.instance.platformDispatcher.views;
+
+          // Use the touch slop of the device like the recognizers of parent
+          // widgets do. With the larger default slop a parent would always
+          // claim a horizontal drag before the WebView.
+          if (views.isNotEmpty) {
+            recognizer.gestureSettings =
+                DeviceGestureSettings.fromView(views.first);
+          }
+
+          return recognizer;
+        }),
+      };
+    }
+    return const <Factory<OneSequenceGestureRecognizer>>{};
+  }
 
   final String? head;
 
@@ -412,15 +456,22 @@ class _HighchartsViewStateBridge {
         },
       );
 
+    final gestureRecognizers =
+        widget.gestureRecognizers ?? HighchartsView.defaultGestureRecognizers;
+
     if (WebViewPlatform.instance is AndroidWebViewPlatform) {
       _webView = WebViewWidget.fromPlatformCreationParams(
         params: AndroidWebViewWidgetCreationParams(
           controller: webViewController.platform,
           displayWithHybridComposition: true, // Fix scrolling interference
+          gestureRecognizers: gestureRecognizers,
         ),
       );
     } else {
-      _webView = WebViewWidget(controller: webViewController);
+      _webView = WebViewWidget(
+        controller: webViewController,
+        gestureRecognizers: gestureRecognizers,
+      );
     }
   }
 

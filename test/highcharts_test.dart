@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -79,5 +81,28 @@ void main() {
   test('Test constructor', () {
     final chart = HighchartsChart(HighchartsOptions(series: List.empty()));
     expect(chart.options, isA<HighchartsOptions>());
+  });
+
+  test('Test default gesture recognizers', () {
+    final chart = HighchartsChart(HighchartsOptions(series: List.empty()));
+
+    // Only the Android WebView claims gestures by default (#75).
+    expect(chart.gestureRecognizers, isNull);
+    expect(chart.view.webView.platform.params.gestureRecognizers, isEmpty);
+  });
+
+  test('Test custom gesture recognizers', () {
+    final gestureRecognizers = <Factory<OneSequenceGestureRecognizer>>{
+      Factory<EagerGestureRecognizer>(() => EagerGestureRecognizer()),
+    };
+    final chart = HighchartsChart(
+      HighchartsOptions(series: List.empty()),
+      gestureRecognizers: gestureRecognizers,
+    );
+
+    expect(
+      chart.view.webView.platform.params.gestureRecognizers,
+      gestureRecognizers,
+    );
   });
 }
